@@ -1,0 +1,41 @@
+name: Developer CLI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22.15.0, 26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.8.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @appelent/dev build
+      - run: pnpm --filter @appelent/dev typecheck
+      - run: pnpm --filter @appelent/dev test
+      - run: pnpm --filter @appelent/dev lint
+      - run: pnpm test:dev-package
+      - run: pnpm --filter @appelent/auth build
+      - run: pnpm --filter @appelent/i18n build
+      - run: pnpm --filter @appelent/auth typecheck
+      - run: pnpm --filter @appelent/i18n typecheck
+      - run: pnpm --filter @appelent/auth test
+      - run: pnpm --filter @appelent/i18n test
+      - run: pnpm test:owned-starter
+      - run: pnpm test:owned-starter --mobile
+      - run: pnpm test:native-packages

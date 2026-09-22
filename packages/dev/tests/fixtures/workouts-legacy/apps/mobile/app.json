@@ -1,0 +1,11 @@
+{
+	"expo": {
+		"name": "Fixture Foundry",
+		"slug": "fixture-foundry",
+		"scheme": "fixture-foundry",
+		"ios": { "bundleIdentifier": "com.example.fixturefoundry" },
+		"android": { "package": "com.example.fixturefoundry" },
+		"extra": { "eas": { "projectId": "00000000-0000-4000-8000-000000000042" } },
+		"owner": "fixture-owner"
+	}
+}

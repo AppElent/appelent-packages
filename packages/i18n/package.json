@@ -1,6 +1,6 @@
 {
 	"name": "@appelent/i18n",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"type": "module",
 	"license": "UNLICENSED",
 	"publishConfig": {
@@ -22,6 +22,10 @@
 		"./core": {
 			"types": "./dist/core.d.ts",
 			"import": "./dist/core.js"
+		},
+		"./native": {
+			"types": "./dist/native.d.ts",
+			"import": "./dist/native.js"
 		},
 		"./server": {
 			"types": "./dist/server.d.ts",
@@ -51,6 +55,12 @@
 		"vitest": "^3.0.0 || ^4.0.0"
 	},
 	"peerDependenciesMeta": {
+		"react-dom": {
+			"optional": true
+		},
+		"@tanstack/react-start": {
+			"optional": true
+		},
 		"@clerk/clerk-react": {
 			"optional": true
 		},

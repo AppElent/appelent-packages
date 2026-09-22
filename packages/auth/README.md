@@ -116,6 +116,21 @@ verifying auth-gated pages locally or on a non-prod preview.
 - **Dev login**: `TestLoginButton`, `shouldShowTestLogin`.
 - **Styles**: `@appelent/auth/tokens.css`.
 
+## Native/headless auth
+
+Native consumers import `@appelent/auth/native`. The entrypoint has no Clerk,
+Expo, DOM, or navigation dependency. It provides translated error normalization,
+`resolveNativeAuthPhase`, and adapters for both Clerk generations:
+
+- `createCore3PasswordSignInAdapter` adapts `@clerk/expo`'s `{ error }` result
+  and required `finalize()` call.
+- `createCore2PasswordSignInAdapter` adapts `@clerk/clerk-react`'s throwing
+  `create()` and `setActive()` flow.
+
+Pass the app's own error dictionary to `readClerkError`, `pickClerkError`, or
+`readThrownClerkError`; provider messages are never shown directly. Navigation,
+user provisioning, sign-out cleanup, and Clerk's official native token cache
+remain app-owned.
 ## Develop & publish
 
 ```bash

@@ -1,0 +1,45 @@
+{
+	"name": "workouts-fixture",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@11.8.0",
+	"engines": {
+		"node": ">=22.15.0",
+		"pnpm": ">=11"
+	},
+	"scripts": {
+		"setup:worktree": "node scripts/setup-worktree.mjs",
+		"dev": "vite dev --host",
+		"dev:all": "pnpm exec convex dev --once && pnpm dev",
+		"dev:watch": "concurrently -n convex,vite -c blue,green \"pnpm exec convex dev\" \"pnpm dev\"",
+		"build": "vite build && node scripts/generate-sw.mjs",
+		"build:development": "vite build --mode development && node scripts/generate-sw.mjs",
+		"preview": "pnpm build:development && wrangler dev",
+		"typecheck": "pnpm build:packages && tsc --noEmit",
+		"test": "vitest run",
+		"check": "biome check",
+		"seed:exercises": "pnpm exec convex run seed:seedExercises",
+		"seed:wods": "pnpm exec convex run seed:seedWods",
+		"seed:reset": "pnpm seed:exercises && pnpm seed:wods",
+		"deploy": "pnpm run deploy:prod",
+		"deploy:dev": "pnpm exec convex dev --once && pnpm build:development && wrangler deploy --env dev",
+		"deploy:prod": "pnpm exec convex deploy && pnpm build && wrangler deploy",
+		"cli:smoke": "tsx cli/index.ts --help && tsx cli/index.ts config get --json",
+		"workouts": "tsx cli/index.ts"
+	},
+	"dependencies": {
+		"@appelent/auth": "^0.2.0",
+		"@appelent/cli": "^0.2.0",
+		"@appelent/i18n": "^0.2.0",
+		"@base-ui/react": "^1.6.0",
+		"convex": "^1.42.1"
+	},
+	"devDependencies": {
+		"concurrently": "^10.0.3",
+		"tsx": "4.23.0",
+		"typescript": "^6.0.2",
+		"vite": "^8.1.4",
+		"vitest": "^4.1.10",
+		"wrangler": "^4.110.0"
+	}
+}

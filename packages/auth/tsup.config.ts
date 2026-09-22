@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-	entry: ["src/index.ts", "src/core.ts"],
+	entry: ["src/index.ts", "src/core.ts", "src/native.ts"],
 	format: ["esm"],
 	dts: true,
 	clean: true,

@@ -1,0 +1,389 @@
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+	type EnvironmentEntry,
+	type EnvironmentManifest,
+	type EnvironmentPlacement,
+	type ProcessSpec,
+	parseEnvText,
+	planEnvironment,
+	renderGeneratedEnv,
+	runEnvCli,
+	type SourceValues,
+	validateEnvironmentManifest,
+} from "../src/env";
+
+const roots: string[] = [];
+afterEach(async () => {
+	await Promise.all(
+		roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+	);
+});
+
+async function temporaryRoot(): Promise<string> {
+	const root = await mkdtemp(join(tmpdir(), "appelent env engine "));
+	roots.push(root);
+	return root;
+}
+
+const entries: EnvironmentEntry[] = [
+	{
+		key: "public",
+		infisicalKey: "public-source",
+		description: "A public URL",
+		secret: false,
+		lands: {
+			"vite-build": {
+				name: "VITE_PUBLIC_URL",
+				environments: ["local", "production"],
+			},
+		},
+	},
+	{
+		key: "optionalSecret",
+		infisicalKey: "optional-secret",
+		optional: true,
+		secret: true,
+		lands: {
+			runtime: {
+				name: "OPTIONAL_SECRET",
+				environments: ["local", "production"],
+			},
+		},
+	},
+];
+
+function manifest(
+	destination: "file" | "worker" = "file",
+): EnvironmentManifest {
+	return {
+		ENV_CONFIG: {
+			appName: "fixture",
+			source: {
+				environments: { local: "dev", production: "prod" },
+				paths: ["/", "/fixture"],
+			},
+		},
+		ENVIRONMENTS: ["local", "production"],
+		CONSUMERS: ["vite-build", "runtime"],
+		ENTRIES: entries,
+		placementsFor(environment): EnvironmentPlacement[] {
+			return entries.flatMap((entry) => {
+				const landing = Object.values(entry.lands)[0];
+				if (!landing?.environments.includes(environment)) return [];
+				return [
+					{
+						entry,
+						consumer: entry.key === "public" ? "vite-build" : "runtime",
+						environment,
+						name: landing.name,
+						destination:
+							destination === "file"
+								? { kind: "file", path: ".env.local" }
+								: { kind: "worker", worker: "fixture-worker" },
+						suppliedBy: null,
+					},
+				];
+			});
+		},
+	};
+}
+
+function source(values: Record<string, string>): SourceValues {
+	return { values, folders: { "/": {}, "/fixture": values }, overrides: [] };
+}
+
+function io() {
+	let out = "";
+	let err = "";
+	return {
+		io: {
+			writeOut: (value: string) => {
+				out += value;
+			},
+			writeErr: (value: string) => {
+				err += value;
+			},
+		},
+		read: () => ({ out, err }),
+	};
+}
+
+async function loadWithVite(root: string): Promise<Record<string, string>> {
+	const localRequire = createRequire(import.meta.url);
+	const vitestRequire = createRequire(
+		localRequire.resolve("vitest/package.json"),
+	);
+	const vite = (await import(
+		pathToFileURL(vitestRequire.resolve("vite")).href
+	)) as {
+		loadEnv(
+			mode: string,
+			envDir: string,
+			prefixes: string | string[],
+		): Record<string, string>;
+	};
+	return vite.loadEnv("test", root, "VITE_");
+}
+
+describe("environment manifest and planning", () => {
+	it("rejects public secret routes and destination collisions", () => {
+		const invalid = manifest();
+		invalid.CONSUMERS = [...invalid.CONSUMERS, "vite-build"];
+		invalid.ENTRIES = [
+			{
+				key: "secret",
+				infisicalKey: "secret",
+				secret: true,
+				lands: {
+					"vite-build": { name: "VITE_SECRET", environments: ["local"] },
+				},
+			},
+			...entries,
+		];
+		invalid.placementsFor = () => [
+			{
+				entry: entries.at(0) as EnvironmentEntry,
+				consumer: "vite-build",
+				environment: "local",
+				name: "SAME",
+				destination: { kind: "file", path: ".env.local" },
+				suppliedBy: null,
+			},
+			{
+				entry: entries.at(1) as EnvironmentEntry,
+				consumer: "runtime",
+				environment: "local",
+				name: "SAME",
+				destination: { kind: "file", path: ".env.local" },
+				suppliedBy: null,
+			},
+		];
+		const codes = validateEnvironmentManifest(invalid).map(
+			(finding) => finding.code,
+		);
+		expect(codes).toContain("landing.public-secret");
+		expect(codes).toContain("placement.collision");
+	});
+
+	it("returns a pure metadata-only plan and scopes source requirements to --only", () => {
+		const secret = "never-print-me-42";
+		const planned = planEnvironment(
+			manifest(),
+			"local",
+			source({
+				"public-source": "https://example.test",
+				"optional-secret": secret,
+			}),
+			{ only: "file" },
+		);
+		expect(planned.plan.operations).toHaveLength(2);
+		expect(JSON.stringify(planned.plan)).not.toContain(secret);
+	});
+});
+
+describe("environment CLI effects", () => {
+	it("writes complex values atomically, calls no destination provider for --only file, and preserves missing values", async () => {
+		const root = await temporaryRoot();
+		await writeFile(
+			join(root, ".env.local"),
+			"# Generated by `pnpm run env:apply local` — do not edit by hand.\nOPTIONAL_SECRET=keep-me\n",
+		);
+		const calls: ProcessSpec[] = [];
+		const output = io();
+		const value = "héllo 'quote'\n$(not-a-command); & more";
+		const result = await runEnvCli(
+			["apply", "local", "--only", "file", "--json"],
+			{
+				root,
+				manifest: manifest(),
+				io: output.io,
+				dependencies: {
+					loadSource: async () => source({ "public-source": value }),
+					runProcess: async (spec) => {
+						calls.push(spec);
+						return { status: "ok", stdout: "" };
+					},
+				},
+			},
+		);
+		expect(result.exitCode).toBe(0);
+		expect(calls).toEqual([]);
+		const written = await readFile(join(root, ".env.local"), "utf8");
+		expect(parseEnvText(written).VITE_PUBLIC_URL).toBe(value);
+		expect(written).toContain("OPTIONAL_SECRET=keep-me");
+		expect(output.read().out).not.toContain(value);
+		expect(output.read().err).not.toContain(value);
+	});
+
+	it("preserves literal dollar references through Vite's real dotenv expansion", async () => {
+		const root = await temporaryRoot();
+		const value = `literal-$APPELENT_ENV_MISSING-\${APPELENT_ENV_ALSO_MISSING}-\\$PRESERVED`;
+		const rendered = renderGeneratedEnv(
+			"@appelent/dev env apply local",
+			{ VITE_PUBLIC_URL: value },
+			{ expand: true },
+		);
+		await writeFile(join(root, ".env.local"), rendered);
+
+		expect(parseEnvText(rendered).VITE_PUBLIC_URL).toBe(value);
+		expect((await loadWithVite(root)).VITE_PUBLIC_URL).toBe(value);
+	});
+
+	it("rejects a mixed expanding file when a tooling value contains dollar syntax", async () => {
+		const root = await temporaryRoot();
+		const output = io();
+		const result = await runEnvCli(
+			["apply", "local", "--only", "file", "--json"],
+			{
+				root,
+				manifest: manifest(),
+				io: output.io,
+				dependencies: {
+					loadSource: async () =>
+						source({
+							"public-source": "client-$APPELENT_ENV_MISSING",
+							"optional-secret": "tooling-$APPELENT_ENV_MISSING",
+						}),
+				},
+			},
+		);
+
+		expect(result.exitCode).toBe(1);
+		expect(output.read().out).toContain("file.dotenv-expand-conflict");
+		await expect(
+			readFile(join(root, ".env.local"), "utf8"),
+		).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+	});
+
+	it("rejects an external directory junction before writing a dotenv file", async () => {
+		const root = await temporaryRoot();
+		const outside = await temporaryRoot();
+		await symlink(
+			outside,
+			join(root, "linked"),
+			process.platform === "win32" ? "junction" : "dir",
+		);
+		const unsafe = manifest();
+		const placementsFor = unsafe.placementsFor;
+		unsafe.placementsFor = (environment, context) =>
+			placementsFor(environment, context).map((placement) => ({
+				...placement,
+				destination: { kind: "file", path: "linked/.env.local" },
+			}));
+
+		const output = io();
+		const result = await runEnvCli(["apply", "local", "--only", "file"], {
+			root,
+			manifest: unsafe,
+			io: output.io,
+			dependencies: {
+				loadSource: async () => source({ "public-source": "safe" }),
+			},
+		});
+
+		expect(result.exitCode).toBe(1);
+		expect(output.read().out).toContain("cannot safely read or render");
+		await expect(
+			readFile(join(outside, ".env.local"), "utf8"),
+		).rejects.toMatchObject({ code: "ENOENT" });
+	});
+
+	it("refuses human-owned files and never overwrites them", async () => {
+		const root = await temporaryRoot();
+		await writeFile(join(root, ".env.local"), "HUMAN=yes\n");
+		const output = io();
+		const result = await runEnvCli(["apply", "local", "--only", "file"], {
+			root,
+			manifest: manifest(),
+			io: output.io,
+			dependencies: {
+				loadSource: async () => source({ "public-source": "safe" }),
+			},
+		});
+		expect(result.exitCode).toBe(1);
+		expect(await readFile(join(root, ".env.local"), "utf8")).toBe(
+			"HUMAN=yes\n",
+		);
+		expect(output.read().out).toContain("not generated");
+	});
+
+	it("distinguishes denied destination reads from missing names without leaking diagnostics", async () => {
+		const root = await temporaryRoot();
+		const secret = "raw-provider-secret";
+		const output = io();
+		const result = await runEnvCli(["check", "local", "--json"], {
+			root,
+			manifest: manifest("worker"),
+			io: output.io,
+			dependencies: {
+				loadSource: async () =>
+					source({ "public-source": "public", "optional-secret": secret }),
+				runProcess: async () => ({
+					status: "denied",
+					diagnostic: `provider said ${secret}`,
+				}),
+			},
+		});
+		expect(result.exitCode).toBe(1);
+		expect(output.read().out).toContain("destination.denied");
+		expect(output.read().out + output.read().err).not.toContain(secret);
+	});
+
+	it("prunes only names proven to be owned by this manifest", async () => {
+		const root = await temporaryRoot();
+		const base = manifest("worker");
+		base.ENTRIES = [
+			...entries,
+			{
+				key: "old",
+				infisicalKey: "old",
+				secret: true,
+				lands: { runtime: { name: "OLD_OWNED", environments: ["production"] } },
+			},
+		];
+		const original = base.placementsFor;
+		base.placementsFor = (environment, context) => {
+			const result = original(environment, context);
+			if (environment === "production")
+				result.push({
+					entry: base.ENTRIES.at(2) as EnvironmentEntry,
+					consumer: "runtime",
+					environment,
+					name: "OLD_OWNED",
+					destination: { kind: "worker", worker: "fixture-worker" },
+					suppliedBy: null,
+				});
+			return result;
+		};
+		const calls: ProcessSpec[] = [];
+		const result = await runEnvCli(["apply", "local", "--prune", "--json"], {
+			root,
+			manifest: base,
+			io: io().io,
+			dependencies: {
+				loadSource: async () => source({ "public-source": "public" }),
+				runProcess: async (spec) => {
+					calls.push(spec);
+					if (spec.args.includes("list"))
+						return {
+							status: "ok",
+							stdout:
+								'[{"name":"VITE_PUBLIC_URL"},{"name":"OLD_OWNED"},{"name":"FOREIGN"}]',
+						};
+					return { status: "ok", stdout: "" };
+				},
+			},
+		});
+		expect(result.exitCode).toBe(0);
+		const deletes = calls.filter((call) => call.args.includes("delete"));
+		expect(deletes).toHaveLength(0);
+		expect(JSON.stringify(calls)).not.toContain("FOREIGN");
+	});
+});

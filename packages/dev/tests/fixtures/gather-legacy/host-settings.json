@@ -1,0 +1,8 @@
+{
+	"t3": { "checkedIn": false, "settingsOwner": "host" },
+	"orca": {
+		"checkedIn": false,
+		"settingsOwner": "host",
+		"registration": "verify-later"
+	}
+}

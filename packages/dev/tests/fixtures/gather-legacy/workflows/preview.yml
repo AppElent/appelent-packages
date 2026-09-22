@@ -1,0 +1,30 @@
+name: PR Preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: github.event.action != 'closed'
+    permissions: { pull-requests: write, contents: read, packages: read }
+    env:
+      WORKER_NAME: gather-fixture-pr-${{ github.event.pull_request.number }}
+      CONVEX_DEPLOY_KEY: ${{ secrets.PREVIEW_CONVEX_DEPLOY_KEY }}
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PREVIEW_VITE_CLERK_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Convex preview deploy and build
+        run: pnpm exec convex deploy --preview-create pr-${{ github.event.pull_request.number }} --preview-run seed:seedPreview --cmd-url-env-var-name CONVEX_URL --cmd 'VITE_CONVEX_URL=$CONVEX_URL pnpm build'
+      - name: Deploy preview Worker
+        run: pnpm exec wrangler deploy --name "$WORKER_NAME"
+  cleanup:
+    if: github.event.action == 'closed'
+    steps:
+      - uses: actions/checkout@v4
+      - run: pnpm exec wrangler delete --name "gather-fixture-pr-${{ github.event.pull_request.number }}"

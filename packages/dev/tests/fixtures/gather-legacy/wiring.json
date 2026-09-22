@@ -1,0 +1,20 @@
+{
+	"provider": "infisical",
+	"projectReference": ".infisical.json",
+	"environmentMap": {
+		"local": "dev",
+		"preview": "staging",
+		"stg": "staging",
+		"production": "prod"
+	},
+	"workerNames": {
+		"preview": "gather-fixture-pr-${PR_NUMBER}",
+		"stg": "gather-fixture-stg",
+		"production": "gather-fixture"
+	},
+	"customDecisions": [
+		"stg and production deploy through one workflow with an explicit environment",
+		"preview build receives its Convex URL from the deploy command",
+		"issue-reporter secrets are applied after the preview Worker exists"
+	]
+}

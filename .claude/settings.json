@@ -3,14 +3,26 @@
 		"appelent": {
 			"source": {
 				"source": "github",
-				"repo": "AppElent/appelent-packages"
+				"repo": "AppElent/agent-plugins"
 			}
 		}
 	},
 	"enabledPlugins": [
 		{
 			"marketplace": "appelent",
-			"plugin": "appelent"
+			"plugin": "development"
+		},
+		{
+			"marketplace": "appelent",
+			"plugin": "web"
+		},
+		{
+			"marketplace": "appelent",
+			"plugin": "mobile"
+		},
+		{
+			"marketplace": "appelent",
+			"plugin": "workflow"
 		}
 	]
 }

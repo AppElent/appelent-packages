@@ -5,6 +5,7 @@ export default defineConfig({
 	entry: [
 		"src/index.tsx",
 		"src/core.ts",
+		"src/native.tsx",
 		"src/server.ts",
 		"src/clerk-sync.tsx",
 		"src/test-utils.ts",

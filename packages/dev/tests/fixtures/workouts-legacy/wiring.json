@@ -1,0 +1,14 @@
+{
+	"provider": "infisical",
+	"projectReference": ".infisical.json",
+	"backendModes": ["none", "local", "cloud"],
+	"cloudProject": "fixture-team:fixture-project",
+	"deploymentReferencePattern": "dev/{user}-{editor}/{worktree}",
+	"expiration": "in 5 days",
+	"customDecisions": [
+		"cloud mode creates a deployment-scoped key",
+		"parent deployment variables are removed from the child process",
+		"seed:reset is app-owned and opt-in",
+		"T3 currently copies root and mobile env files"
+	]
+}

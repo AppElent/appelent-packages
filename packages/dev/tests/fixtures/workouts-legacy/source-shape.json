@@ -1,0 +1,7 @@
+{
+	"envManifest": {
+		"presentInSource": false,
+		"proposedFixture": "../workouts-proposed/env.manifest.ts"
+	},
+	"hostSettings": { "t3": "t3.json", "orca": "host-owned; no checked-in file" }
+}

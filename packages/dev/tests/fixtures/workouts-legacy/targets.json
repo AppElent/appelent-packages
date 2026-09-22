@@ -1,0 +1,13 @@
+{
+	"web": {
+		"path": ".",
+		"kind": "web",
+		"scripts": { "check": "check", "build": "build" }
+	},
+	"mobile": {
+		"path": "apps/mobile",
+		"kind": "mobile",
+		"scripts": { "typecheck": "typecheck" }
+	},
+	"core": { "path": "packages/core", "kind": "core" }
+}

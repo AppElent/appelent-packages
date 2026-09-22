@@ -1,0 +1,25 @@
+{
+	"name": "@workouts-fixture/mobile",
+	"private": true,
+	"main": "expo-router/entry",
+	"scripts": {
+		"start": "expo start",
+		"start:dev-client": "expo start --dev-client",
+		"android": "expo start --android",
+		"ios": "expo start --ios",
+		"devbuild:android": "expo run:android",
+		"devbuild:android:eas": "eas build --platform android --profile development",
+		"devbuild:ios:eas": "eas build --platform ios --profile development",
+		"typecheck": "tsc --noEmit",
+		"eas-build-pre-install": "node ./scripts/eas-build-pre-install.mjs"
+	},
+	"dependencies": {
+		"@clerk/expo": "^4.2.3",
+		"@appelent/i18n": "^0.2.0",
+		"convex": "^1.42.1",
+		"expo": "~57.0.22",
+		"expo-router": "~57.0.21",
+		"react": "19.2.3",
+		"react-native": "0.86.3"
+	}
+}

@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+verifyDepsBeforeRun: false
+allowBuilds:
+  esbuild: true
+  lightningcss: true
+minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  - "@appelent/*"

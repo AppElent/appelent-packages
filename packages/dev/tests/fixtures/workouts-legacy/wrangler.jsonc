@@ -1,0 +1,23 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "workouts-fixture",
+	"compatibility_date": "2026-05-04",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "@tanstack/react-start/server-entry",
+	"vars": {
+		"VITE_CLERK_PUBLISHABLE_KEY": "fixture-clerk-public-key-production",
+		"VITE_CONVEX_URL": "https://fixture-prod.example.invalid",
+		"environment_name": "production"
+	},
+	"env": {
+		"dev": {
+			"name": "workouts-fixture-dev",
+			"workers_dev": true,
+			"vars": {
+				"VITE_CLERK_PUBLISHABLE_KEY": "fixture-clerk-public-key-development",
+				"VITE_CONVEX_URL": "https://fixture-dev.example.invalid",
+				"environment_name": "development"
+			}
+		}
+	}
+}

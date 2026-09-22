@@ -1,0 +1,158 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://appelent.dev/schemas/appelent.v1.schema.json",
+	"title": "Appelent project manifest",
+	"type": "object",
+	"required": ["features"],
+	"properties": {
+		"schemaVersion": {
+			"const": 1
+		},
+		"features": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "object",
+				"required": ["version"],
+				"properties": {
+					"version": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"steps": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"uniqueItems": true
+					},
+					"options": {
+						"type": "object"
+					}
+				},
+				"additionalProperties": true
+			}
+		},
+		"targets": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "object",
+				"required": ["path"],
+				"properties": {
+					"path": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*[/\\\\]\\.\\.(?:[/\\\\]|$))(?!\\.\\.(?:[/\\\\]|$))[^\\u0000-\\u001F\\u007F]+$"
+					},
+					"kind": {
+						"enum": ["web", "mobile", "core", "backend"]
+					},
+					"scripts": {
+						"type": "object",
+						"additionalProperties": {
+							"type": "string",
+							"minLength": 1
+						}
+					}
+				},
+				"additionalProperties": true
+			}
+		},
+		"workspace": {
+			"type": "object",
+			"properties": {
+				"backend": {
+					"type": "object",
+					"properties": {
+						"mode": {
+							"enum": ["none", "local", "cloud"]
+						},
+						"project": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9-]+:[A-Za-z0-9-]+$"
+						},
+						"expiration": {
+							"type": "string",
+							"minLength": 1
+						},
+						"scopedCredential": {
+							"type": "boolean"
+						},
+						"push": {
+							"type": "boolean"
+						}
+					},
+					"additionalProperties": true
+				},
+				"install": {
+					"type": "boolean"
+				},
+				"buildScripts": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"pattern": "^[A-Za-z0-9:_-]+$"
+					},
+					"uniqueItems": true
+				},
+				"seedScript": {
+					"type": "string",
+					"pattern": "^[A-Za-z0-9:_-]+$"
+				},
+				"outputs": {
+					"type": "object",
+					"properties": {
+						"rootEnv": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*[/\\\\]\\.\\.(?:[/\\\\]|$))(?!\\.\\.(?:[/\\\\]|$))[^\\u0000-\\u001F\\u007F]+$"
+						},
+						"mobileEnv": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*[/\\\\]\\.\\.(?:[/\\\\]|$))(?!\\.\\.(?:[/\\\\]|$))[^\\u0000-\\u001F\\u007F]+$"
+						},
+						"mobileUrlName": {
+							"type": "string",
+							"pattern": "^EXPO_PUBLIC_[A-Z0-9_]+$"
+						}
+					},
+					"additionalProperties": true
+				},
+				"ports": {
+					"type": "object",
+					"properties": {
+						"web": {
+							"type": "integer",
+							"minimum": 1024,
+							"maximum": 65535
+						},
+						"mobile": {
+							"type": "integer",
+							"minimum": 1024,
+							"maximum": 65535
+						}
+					},
+					"additionalProperties": true
+				}
+			},
+			"additionalProperties": true
+		},
+		"envManifest": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*[/\\\\]\\.\\.(?:[/\\\\]|$))(?!\\.\\.(?:[/\\\\]|$))[^\\u0000-\\u001F\\u007F]+\\.ts$"
+		},
+		"guidelines": {
+			"oneOf": [
+				{
+					"type": "array"
+				},
+				{
+					"type": "object"
+				}
+			]
+		}
+	},
+	"additionalProperties": true
+}

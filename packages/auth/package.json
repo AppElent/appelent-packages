@@ -1,6 +1,6 @@
 {
 	"name": "@appelent/auth",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"type": "module",
 	"license": "UNLICENSED",
 	"publishConfig": {
@@ -24,6 +24,10 @@
 			"types": "./dist/core.d.ts",
 			"import": "./dist/core.js"
 		},
+		"./native": {
+			"types": "./dist/native.d.ts",
+			"import": "./dist/native.js"
+		},
 		"./tokens.css": "./tokens.css"
 	},
 	"scripts": {
@@ -37,6 +41,14 @@
 		"react": "^19.0.0",
 		"react-dom": "^19.0.0",
 		"@clerk/clerk-react": "^5.61.0"
+	},
+	"peerDependenciesMeta": {
+		"react-dom": {
+			"optional": true
+		},
+		"@clerk/clerk-react": {
+			"optional": true
+		}
 	},
 	"dependencies": {
 		"clsx": "^2.1.1",
